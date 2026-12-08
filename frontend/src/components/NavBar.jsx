@@ -26,6 +26,9 @@ function NavBar() {
         <Link to="/my-parcels" className="nav-link">
           My Parcels
         </Link>
+        <Link to="/track" className="nav-link">
+          Track Parcel
+        </Link>
         <Link to="/agent" className="nav-link">
           Agent Panel
         </Link>

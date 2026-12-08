@@ -188,9 +188,69 @@ async function updateParcelStatus(req, res, next) {
   }
 }
 
+/**
+ * GET /api/v1/parcels/track/:trackingId
+ * Public: looks up parcel tracking status and route details by trackingId.
+ */
+async function trackParcelByTrackingId(req, res, next) {
+  try {
+    const trackingId = String(req.params.trackingId || '').trim();
+    const parcel = await Parcel.findOne({ trackingId })
+      .populate('originHubId', 'name city pincode')
+      .lean();
+
+    if (!parcel) {
+      return res.status(404).json({
+        success: false,
+        message: `No parcel found with tracking ID '${trackingId}'`,
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      parcel: {
+        trackingId: parcel.trackingId,
+        originHub: parcel.originHubId,
+        destinationCity: parcel.destinationCity,
+        weightKg: parcel.weightKg,
+        serviceType: parcel.serviceType,
+        charge: parcel.charge,
+        status: parcel.status,
+        createdAt: parcel.createdAt,
+        updatedAt: parcel.updatedAt,
+      },
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * GET /api/v1/parcels
+ * Agent-only: lists all parcels sorted newest first for status management.
+ */
+async function getAllParcels(req, res, next) {
+  try {
+    const parcels = await Parcel.find()
+      .sort({ createdAt: -1 })
+      .populate('originHubId', 'name city')
+      .populate('customerId', 'name email');
+
+    return res.status(200).json({
+      success: true,
+      count: parcels.length,
+      parcels,
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   bookParcel,
   getMyParcels,
   cancelParcel,
   updateParcelStatus,
+  trackParcelByTrackingId,
+  getAllParcels,
 };

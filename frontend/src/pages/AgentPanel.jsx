@@ -1,43 +1,81 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api/client';
+import TrackingTimeline from '../components/TrackingTimeline';
 import { useAuth } from '../context/AuthContext';
 
-const NEXT_STATUS_OPTIONS = ['in-transit', 'out-for-delivery', 'delivered'];
+const STATUS_FLOW = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
+
+const STATUS_COLOR_MAP = {
+  booked: 'blue',
+  'in-transit': 'orange',
+  'out-for-delivery': 'purple',
+  delivered: 'green',
+  cancelled: 'grey',
+};
+
+function getNextStatus(currentStatus) {
+  const idx = STATUS_FLOW.indexOf(currentStatus);
+  if (idx === -1 || idx >= STATUS_FLOW.length - 1) return null;
+  return STATUS_FLOW[idx + 1];
+}
 
 function AgentPanel() {
   const { token, role, logout } = useAuth();
   const navigate = useNavigate();
 
+  const [parcels, setParcels] = useState([]);
   const [hubs, setHubs] = useState([]);
-  const [parcelId, setParcelId] = useState('');
-  const [nextStatus, setNextStatus] = useState('in-transit');
+  const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
   useEffect(() => {
     if (role !== 'agent') return;
 
-    async function fetchHubs() {
-      const res = await apiRequest('/api/v1/hubs');
-      if (res.ok && Array.isArray(res.data?.hubs)) {
-        setHubs(res.data.hubs);
+    async function loadAgentData() {
+      setLoading(true);
+      try {
+        const [hubsRes, parcelsRes] = await Promise.all([
+          apiRequest('/api/v1/hubs'),
+          apiRequest('/api/v1/parcels', { token }),
+        ]);
+
+        if (parcelsRes.status === 401) {
+          logout();
+          navigate('/');
+          return;
+        }
+
+        if (hubsRes.ok && Array.isArray(hubsRes.data?.hubs)) {
+          setHubs(hubsRes.data.hubs);
+        }
+        if (parcelsRes.ok && Array.isArray(parcelsRes.data?.parcels)) {
+          setParcels(parcelsRes.data.parcels);
+        }
+      } catch {
+        setError('Unable to load agent data.');
+      } finally {
+        setLoading(false);
       }
     }
-    fetchHubs();
-  }, [role]);
+
+    loadAgentData();
+  }, [role, token, logout, navigate]);
 
   if (role !== 'agent') {
     return <Navigate to="/my-parcels" replace />;
   }
 
-  async function handleStatusUpdate(e) {
-    e.preventDefault();
+  async function handleAdvanceStatus(parcel) {
+    const nextStatus = getNextStatus(parcel.status);
+    if (!nextStatus) return;
+
     setMessage('');
     setError('');
 
     try {
-      const res = await apiRequest(`/api/v1/parcels/${parcelId.trim()}/status`, {
+      const res = await apiRequest(`/api/v1/parcels/${parcel._id}/status`, {
         method: 'PATCH',
         token,
         body: { status: nextStatus },
@@ -54,10 +92,15 @@ function AgentPanel() {
         return;
       }
 
-      setMessage(
-        `Parcel ${res.data.parcel.trackingId} updated to "${res.data.parcel.status}".`
+      const updated = res.data.parcel;
+      setParcels((prev) =>
+        prev.map((p) =>
+          p._id === updated._id ? { ...p, status: updated.status } : p
+        )
       );
-      setParcelId('');
+      setMessage(
+        `Parcel ${parcel.trackingId} moved to "${updated.status}".`
+      );
     } catch {
       setError('Network error while updating parcel status.');
     }
@@ -106,54 +149,72 @@ function AgentPanel() {
 
       {message && <div className="alert alert-success">{message}</div>}
       {error && <div className="alert alert-error">{error}</div>}
+      {loading && <div className="alert alert-info">Loading agent tools...</div>}
 
       <div className="card" style={{ marginBottom: '1.5rem' }}>
-        <h2 style={{ fontSize: '1.15rem', marginBottom: '0.75rem' }}>
+        <h2 style={{ fontSize: '1.15rem', marginBottom: '0.5rem' }}>
           Parcel Status Updates
         </h2>
         <p style={{ color: '#475569', fontSize: '0.9rem', marginBottom: '1rem' }}>
-          Advance a booked parcel forward in sequence: booked → in-transit →
+          Advance parcels forward in sequence: booked → in-transit →
           out-for-delivery → delivered.
         </p>
 
-        <form onSubmit={handleStatusUpdate}>
-          <div className="form-group">
-            <label className="form-label" htmlFor="parcelId">
-              Parcel MongoDB ID
-            </label>
-            <input
-              id="parcelId"
-              type="text"
-              className="form-control"
-              placeholder="Paste parcel _id"
-              value={parcelId}
-              onChange={(e) => setParcelId(e.target.value)}
-              required
-            />
-          </div>
+        {parcels.length === 0 && !loading ? (
+          <div className="alert alert-info">No parcels to manage yet.</div>
+        ) : (
+          <div className="parcel-grid">
+            {parcels.map((parcel) => {
+              const nextStatus = getNextStatus(parcel.status);
+              return (
+                <article key={parcel._id} className="parcel-card">
+                  <div className="parcel-card-top">
+                    <span className="tracking-id">{parcel.trackingId}</span>
+                    <span
+                      className="status-pill"
+                      style={{
+                        backgroundColor:
+                          STATUS_COLOR_MAP[parcel.status] || 'grey',
+                      }}
+                    >
+                      {parcel.status}
+                    </span>
+                  </div>
 
-          <div className="form-group">
-            <label className="form-label" htmlFor="nextStatus">
-              Next Status
-            </label>
-            <select
-              id="nextStatus"
-              className="form-control"
-              value={nextStatus}
-              onChange={(e) => setNextStatus(e.target.value)}
-            >
-              {NEXT_STATUS_OPTIONS.map((status) => (
-                <option key={status} value={status}>
-                  {status}
-                </option>
-              ))}
-            </select>
-          </div>
+                  <div className="parcel-details">
+                    <div>
+                      Customer:{' '}
+                      <strong>{parcel.customerId?.name || 'Customer'}</strong>
+                    </div>
+                    <div>
+                      Destination: <strong>{parcel.destinationCity}</strong>
+                    </div>
+                    <div>
+                      Weight: <strong>{parcel.weightKg} kg</strong>
+                    </div>
+                    <div>
+                      Service: <strong>{parcel.serviceType}</strong>
+                    </div>
+                  </div>
 
-          <button type="submit" className="btn btn-primary">
-            Update Parcel Status
-          </button>
-        </form>
+                  <TrackingTimeline status={parcel.status} />
+
+                  {nextStatus && (
+                    <div>
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => handleAdvanceStatus(parcel)}
+                      >
+                        Move to {nextStatus}
+                      </button>
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       <div className="card">

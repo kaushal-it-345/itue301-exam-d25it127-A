@@ -1,3 +1,5 @@
+import TrackingTimeline from './TrackingTimeline';
+
 const STATUS_COLOR_MAP = {
   booked: 'blue',
   'in-transit': 'orange',
@@ -52,6 +54,8 @@ function ParcelCard({
           Charge: <strong>₹{charge}</strong>
         </div>
       </div>
+
+      <TrackingTimeline status={status} />
 
       {status === 'booked' && (
         <div>

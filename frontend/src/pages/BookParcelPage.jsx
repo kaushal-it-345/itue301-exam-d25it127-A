@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { apiRequest } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 
@@ -95,7 +95,13 @@ function BookParcelPage() {
       {bookedTrackingId && (
         <div className="alert alert-success">
           Parcel booked successfully! Tracking ID:{' '}
-          <strong>{bookedTrackingId}</strong>
+          <strong>{bookedTrackingId}</strong>{' '}
+          <Link
+            to={`/track?id=${encodeURIComponent(bookedTrackingId)}`}
+            style={{ marginLeft: '0.5rem', fontWeight: 700 }}
+          >
+            Track this parcel →
+          </Link>
         </div>
       )}
 

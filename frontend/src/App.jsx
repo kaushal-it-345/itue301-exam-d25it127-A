@@ -5,6 +5,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import BookParcelPage from './pages/BookParcelPage';
 import MyParcelsPage from './pages/MyParcelsPage';
+import TrackParcelPage from './pages/TrackParcelPage';
 
 const AgentPanel = lazy(() => import('./pages/AgentPanel'));
 
@@ -31,6 +32,7 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/track" element={<TrackParcelPage />} />
           <Route
             path="/agent"
             element={

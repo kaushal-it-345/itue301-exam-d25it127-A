@@ -110,6 +110,8 @@ The Express API runs at `http://localhost:5000` exposing endpoints under `/api/v
 | `PATCH` | `/api/v1/hubs/:id` | Agent | Toggle `isOperational` and invalidate hubs cache |
 | `POST` | `/api/v1/parcels` | Customer | Book parcel, compute charge server-side, emit `parcel-booked` |
 | `GET` | `/api/v1/parcels/my` | Customer | List logged-in customer's parcels sorted newest first |
+| `GET` | `/api/v1/parcels/track/:trackingId` | Public | Look up parcel tracking timeline and status by tracking ID |
+| `GET` | `/api/v1/parcels` | Agent | List all parcels for status updates in Agent Panel |
 | `PATCH` | `/api/v1/parcels/:id/cancel` | Owner only | Cancel parcel if `status === 'booked'` (`403` if not owner) |
 | `PATCH` | `/api/v1/parcels/:id/status` | Agent | Move parcel strictly forward (`booked → in-transit → out-for-delivery → delivered`) |
 
@@ -124,8 +126,8 @@ Measured via `npm run build` (`vite build`) in `/frontend`:
 
 | Build Configuration | Main JS Bundle File | Main JS Bundle Size | Lazy Chunk (`AgentPanel`) |
 | --- | --- | --- | --- |
-| **Before** (`static import` of `AgentPanel`) | `dist/assets/index-BszI0db7.js` | `178.69 kB` (`57.26 kB` gzip) | None (bundled into main JS) |
-| **After** (`React.lazy` + `Suspense`) | `dist/assets/index-DHiosdvN.js` | `176.57 kB` (`57.15 kB` gzip) | `dist/assets/AgentPanel-CRyzrV1b.js` (`3.40 kB`, `1.35 kB` gzip) |
+| **Before** (`static import` of `AgentPanel`) | `dist/assets/index-BXO6ZRQx.js` | `183.66 kB` (`58.47 kB` gzip) | None (bundled into main JS) |
+| **After** (`React.lazy` + `Suspense`) | `dist/assets/index-B0E0TWXZ.js` | `180.71 kB` (`58.18 kB` gzip) | `dist/assets/AgentPanel-B5_y5Aoa.js` (`4.29 kB`, `1.61 kB` gzip) |
 
 ---
 
