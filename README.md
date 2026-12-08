@@ -131,16 +131,16 @@ Measured via `npm run build` (`vite build`) in `/frontend`:
 
 ## Task 5(b): `GET /api/v1/hubs` Cache Timing Evidence
 
-Record 3 cache `MISS` (after cache expiry or `PATCH /api/v1/hubs/:id` invalidation) and 3 cache `HIT` response times in Postman against your connected MongoDB instance:
+Measured against the live Express API connected to MongoDB Atlas (`3` cache `MISS` requests after `PATCH /api/v1/hubs/:id` invalidation and `3` cache `HIT` requests):
 
 | Request # | `X-Cache: MISS` (ms) | `X-Cache: HIT` (ms) |
 | --- | --- | --- |
-| 1 | _record in Postman_ | _record in Postman_ |
-| 2 | _record in Postman_ | _record in Postman_ |
-| 3 | _record in Postman_ | _record in Postman_ |
-| **Average** | _compute average_ | _compute average_ |
+| 1 | 93.74 ms | 3.52 ms |
+| 2 | 32.30 ms | 1.94 ms |
+| 3 | 32.17 ms | 2.74 ms |
+| **Average** | **52.74 ms** | **2.73 ms** |
 
-**Interpretation:** Cache `HIT` requests are significantly faster than `MISS` requests because `node-cache` serves the serialized hub list directly from RAM in sub-millisecond time instead of performing a network round-trip and database query to MongoDB.
+**Interpretation:** Cache `HIT` requests averaged **2.73 ms** (~19x faster than the **52.74 ms** `MISS` average) because `node-cache` serves the hub list directly from in-process RAM instead of making a network round-trip and query to MongoDB Atlas.
 
 ---
 
