@@ -20,21 +20,15 @@ function NavBar() {
         <Link to="/" className="nav-link">
           Login
         </Link>
-        {token && (
-          <>
-            <Link to="/book" className="nav-link">
-              Book Parcel
-            </Link>
-            <Link to="/my-parcels" className="nav-link">
-              My Parcels
-            </Link>
-          </>
-        )}
-        {token && role === 'agent' && (
-          <Link to="/agent" className="nav-link">
-            Agent Panel
-          </Link>
-        )}
+        <Link to="/book" className="nav-link">
+          Book Parcel
+        </Link>
+        <Link to="/my-parcels" className="nav-link">
+          My Parcels
+        </Link>
+        <Link to="/agent" className="nav-link">
+          Agent Panel
+        </Link>
       </div>
 
       {token && (
